@@ -28,3 +28,6 @@ build.ninja
 # Temporary files
 *.tmp
 *.log
+
+# Optional academic build
+/algorithms/build-academic/

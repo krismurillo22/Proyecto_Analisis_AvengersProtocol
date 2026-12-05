@@ -6,7 +6,7 @@
 
 #include "knapsack.hpp"
 #include "generator.hpp"
-#include "../common/timer.hpp"
+#include "../../common/timer.hpp"
 
 using namespace avp::knapsack;
 using namespace avp::common;

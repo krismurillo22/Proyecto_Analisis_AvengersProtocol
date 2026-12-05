@@ -10,7 +10,7 @@
 
 #include "knapsack.hpp"
 #include "generator.hpp"
-#include "../common/timer.hpp"
+#include "../../common/timer.hpp"
 
 using namespace avp::knapsack;
 using namespace avp::common;
@@ -297,11 +297,11 @@ int main(int argc, char* argv[])
         }
 
         std::filesystem::create_directories(
-            "algorithms/results"
+            "algorithms/academic/results"
         );
 
         std::string output =
-            "algorithms/results/knapsack_"
+            "algorithms/academic/results/knapsack_"
             + mode + ".csv";
 
         std::ofstream file(output);

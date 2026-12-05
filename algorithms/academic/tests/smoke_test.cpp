@@ -3,8 +3,8 @@
 #include <thread>
 #include <chrono>
 
-#include "../common/types.hpp"
-#include "../common/timer.hpp"
+#include "../types.hpp"
+#include "../../common/timer.hpp"
 
 int main()
 {

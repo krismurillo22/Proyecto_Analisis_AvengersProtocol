@@ -11,7 +11,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Compilation database
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Output directories
@@ -34,83 +33,10 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-# Testing
-enable_testing()
-
-# Engine information
-message(STATUS "Avengers Protocol Engine")
-message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
-message(STATUS "Compiler: ${CMAKE_CXX_COMPILER}")
-message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
-
-add_executable(engine_smoke_test
-    tests/smoke_test.cpp
-)
-
-add_test(
-    NAME EngineSmokeTest
-    COMMAND engine_smoke_test
-)
-
-# Knapsack module
+# Algorithm modules
 add_subdirectory(knapsack)
 
-# Knapsack tests
-add_executable(knapsack_test
-    tests/knapsack_test.cpp
-)
-
-target_link_libraries(knapsack_test
-    PRIVATE knapsack
-)
-
-add_test(
-    NAME KnapsackExactTest
-    COMMAND knapsack_test
-)
-
-# Knapsack approximate tests
-
-add_executable(knapsack_approximate_test
-    tests/knapsack_approximate_test.cpp
-)
-
-target_link_libraries(knapsack_approximate_test
-    PRIVATE knapsack
-)
-
-add_test(
-    NAME KnapsackApproximateTest
-    COMMAND knapsack_approximate_test
-)
-
-# Knapsack validation tests
-
-add_executable(knapsack_validation_test
-    tests/knapsack_validation_test.cpp
-)
-
-target_link_libraries(knapsack_validation_test
-    PRIVATE knapsack
-)
-
-add_test(
-    NAME KnapsackValidationTest
-    COMMAND knapsack_validation_test
-)
-
-# Knapsack benchmark
-
-add_executable(knapsack_benchmark
-    benchmark/knapsack_benchmark.cpp
-)
-
-target_link_libraries(knapsack_benchmark
-    PRIVATE knapsack
-)
-
 # Shared simulator engine
-
 add_executable(avengers_engine
     cli/main.cpp
 )
@@ -123,3 +49,85 @@ target_include_directories(avengers_engine
 target_link_libraries(avengers_engine
     PRIVATE knapsack
 )
+
+
+# Optional academic tools
+option(AVP_ACADEMIC
+    "Build academic tests and benchmarks"
+    OFF
+)
+
+if(AVP_ACADEMIC)
+
+    enable_testing()
+
+    add_library(knapsack_generator STATIC
+        academic/generator.cpp
+    )
+
+    target_include_directories(knapsack_generator
+        PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/academic
+    )
+
+    target_link_libraries(knapsack_generator
+        PUBLIC knapsack
+    )
+
+    add_executable(engine_smoke_test
+        academic/tests/smoke_test.cpp
+    )
+
+    add_test(
+        NAME EngineSmokeTest
+        COMMAND engine_smoke_test
+    )
+
+    add_executable(knapsack_test
+        academic/tests/knapsack_test.cpp
+    )
+
+    target_link_libraries(knapsack_test
+        PRIVATE knapsack
+    )
+
+    add_test(
+        NAME KnapsackExactTest
+        COMMAND knapsack_test
+    )
+
+    add_executable(knapsack_approximate_test
+        academic/tests/knapsack_approximate_test.cpp
+    )
+
+    target_link_libraries(knapsack_approximate_test
+        PRIVATE knapsack
+    )
+
+    add_test(
+        NAME KnapsackApproximateTest
+        COMMAND knapsack_approximate_test
+    )
+
+    add_executable(knapsack_validation_test
+        academic/tests/knapsack_validation_test.cpp
+    )
+
+    target_link_libraries(knapsack_validation_test
+        PRIVATE knapsack_generator
+    )
+
+    add_test(
+        NAME KnapsackValidationTest
+        COMMAND knapsack_validation_test
+    )
+
+    add_executable(knapsack_benchmark
+        academic/benchmark/knapsack_benchmark.cpp
+    )
+
+    target_link_libraries(knapsack_benchmark
+        PRIVATE knapsack_generator
+    )
+
+endif()
