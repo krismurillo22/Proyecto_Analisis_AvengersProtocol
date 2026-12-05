@@ -1,2 +1,30 @@
+
+# Frontend
 node_modules/
 dist/
+
+# C++ / CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Ninja
+build.ninja
+.ninja_deps
+.ninja_log
+
+# Compiled files
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.pdb
+
+# Temporary files
+*.tmp
+*.log
