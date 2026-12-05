@@ -108,3 +108,18 @@ add_executable(knapsack_benchmark
 target_link_libraries(knapsack_benchmark
     PRIVATE knapsack
 )
+
+# Shared simulator engine
+
+add_executable(avengers_engine
+    cli/main.cpp
+)
+
+target_include_directories(avengers_engine
+    PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+)
+
+target_link_libraries(avengers_engine
+    PRIVATE knapsack
+)

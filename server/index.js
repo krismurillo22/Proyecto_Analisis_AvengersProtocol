@@ -1,0 +1,183 @@
+
+import express from 'express';
+import cors from 'cors';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+
+const app = express();
+const PORT = 3001;
+
+const __dirname = path.dirname(
+    fileURLToPath(import.meta.url)
+);
+
+const enginePath = path.resolve(
+    __dirname,
+    '../algorithms/build/bin',
+    process.platform === 'win32'
+        ? 'avengers_engine.exe'
+        : 'avengers_engine'
+);
+
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
+
+app.use(express.json({ limit: '256kb' }));
+
+// Execute the C++ engine.
+function executeEngine(request) {
+    return new Promise((resolve, reject) => {
+
+        const child = spawn(enginePath, [], {
+            windowsHide: true,
+            shell: false
+        });
+
+        let output = '';
+        let errors = '';
+
+        const timeout = setTimeout(() => {
+            child.kill();
+            reject(new Error('Execution timeout'));
+        }, 10000);
+
+        child.stdout.setEncoding('utf8');
+        child.stderr.setEncoding('utf8');
+
+        child.stdout.on('data', data => {
+            output += data;
+
+            if (output.length > 16 * 1024 * 1024) {
+                child.kill();
+                reject(new Error('Output limit exceeded'));
+            }
+        });
+
+        child.stderr.on('data', data => {
+            errors += data;
+        });
+
+        child.on('error', error => {
+            clearTimeout(timeout);
+            reject(error);
+        });
+
+        child.stdin.on('error', error => {
+            child.kill();
+            reject(error);
+        });
+
+        child.on('close', code => {
+            clearTimeout(timeout);
+
+            if (code !== 0) {
+                reject(new Error(
+                    errors.trim() || 'C++ execution failed'
+                ));
+                return;
+            }
+
+            try {
+                resolve(JSON.parse(output));
+            } catch {
+                reject(new Error('Invalid engine response'));
+            }
+        });
+
+        child.stdin.end(
+            JSON.stringify(request),
+            'utf8'
+        );
+    });
+}
+
+// Verify engine availability.
+app.get('/api/health', (req, res) => {
+    const available = fs.existsSync(enginePath);
+
+    res.status(available ? 200 : 503).json({
+        status: available ? 'online' : 'offline',
+        engine: available ? 'available' : 'missing',
+        problems: ['knapsack']
+    });
+});
+
+// Shared endpoint for all algorithms.
+app.post('/api/solve', async (req, res) => {
+
+    const { problem, method, input } = req.body ?? {};
+
+    if (
+        problem !== 'knapsack' ||
+        !['exact', 'approximate'].includes(method) ||
+        !input
+    ) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid problem, method or input'
+        });
+    }
+
+    const { heroes, budget } = input;
+
+    if (
+        !Array.isArray(heroes) ||
+        !Number.isInteger(budget) ||
+        budget < 0 ||
+        budget > 2147483647 ||
+        heroes.some(h =>
+            !h ||
+            typeof h.id !== 'string' ||
+            typeof h.name !== 'string' ||
+            !Number.isInteger(h.cost) ||
+            h.cost < 1 ||
+            h.cost > 2147483647 ||
+            !Number.isInteger(h.power) ||
+            h.power < 0 ||
+            h.power > 2147483647
+        ) ||
+        new Set(heroes.map(h => h.id)).size !== heroes.length ||
+        heroes.some(h => !h.id.trim())
+    ) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid knapsack input'
+        });
+    }
+
+    try {
+        const result = await executeEngine({
+            problem,
+            method,
+            input
+        });
+
+        res.json(result);
+
+    } catch (error) {
+        console.error(error.message);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Algorithm execution failed'
+        });
+    }
+});
+
+app.listen(PORT, '127.0.0.1', () => {
+    console.log('================================');
+    console.log(' AVENGERS PROTOCOL API');
+    console.log('================================');
+    console.log(`API: http://127.0.0.1:${PORT}`);
+    console.log(
+        `C++ Engine: ${
+            fs.existsSync(enginePath)
+                ? 'ONLINE'
+                : 'NOT FOUND'
+        }`
+    );
+    console.log('Available modules: Knapsack');
+});
