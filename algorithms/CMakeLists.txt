@@ -51,3 +51,60 @@ add_test(
     NAME EngineSmokeTest
     COMMAND engine_smoke_test
 )
+
+# Knapsack module
+add_subdirectory(knapsack)
+
+# Knapsack tests
+add_executable(knapsack_test
+    tests/knapsack_test.cpp
+)
+
+target_link_libraries(knapsack_test
+    PRIVATE knapsack
+)
+
+add_test(
+    NAME KnapsackExactTest
+    COMMAND knapsack_test
+)
+
+# Knapsack approximate tests
+
+add_executable(knapsack_approximate_test
+    tests/knapsack_approximate_test.cpp
+)
+
+target_link_libraries(knapsack_approximate_test
+    PRIVATE knapsack
+)
+
+add_test(
+    NAME KnapsackApproximateTest
+    COMMAND knapsack_approximate_test
+)
+
+# Knapsack validation tests
+
+add_executable(knapsack_validation_test
+    tests/knapsack_validation_test.cpp
+)
+
+target_link_libraries(knapsack_validation_test
+    PRIVATE knapsack
+)
+
+add_test(
+    NAME KnapsackValidationTest
+    COMMAND knapsack_validation_test
+)
+
+# Knapsack benchmark
+
+add_executable(knapsack_benchmark
+    benchmark/knapsack_benchmark.cpp
+)
+
+target_link_libraries(knapsack_benchmark
+    PRIVATE knapsack
+)
