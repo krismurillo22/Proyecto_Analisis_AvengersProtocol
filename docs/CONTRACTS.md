@@ -1,0 +1,2 @@
+# Contratos preliminares
+Cada módulo tendrá entrada tipada, método exact/approximate y resultado con estado, objetivo, identificadores, tiempo y eventos opcionales. Ver src/contracts/index.ts. TSP debe devolver el ciclo cerrado; Set Cover debe cubrir todos los requisitos; Knapsack debe respetar presupuesto. No informar calidad sin óptimo conocido. Los eventos específicos, límites, métricas y adaptador WASM se acordarán antes de implementar los algoritmos. Benchmark nativo separado de animaciones.
