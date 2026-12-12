@@ -136,7 +136,7 @@ export function Knapsack() {
 
         const methods: Method[] =
             method === 'compare'
-                ? ['exact', 'approximate']
+                ? ['exact', 'iterative']
                 : [method];
 
         try {
@@ -242,7 +242,7 @@ export function Knapsack() {
 
         if (!selected) return null;
 
-        if (result.method === 'exact') {
+        if (result.method === 'exact' || result.method === 'iterative') {
             return {
                 type: event.type ?? 'evaluate',
                 label: eventLabel(event)
@@ -276,19 +276,19 @@ export function Knapsack() {
         r => r.method === 'exact'
     );
 
-    const approximateResult = results.find(
-        r => r.method === 'approximate'
+    const iterativeResult = results.find(
+        r => r.method === 'iterative'
     );
 
     const exactValue =
         exactResult?.objectiveValue ?? 0;
 
-    const approximateValue =
-        approximateResult?.objectiveValue ?? 0;
+    const iterativeValue =
+        iterativeResult?.objectiveValue ?? 0;
 
     const quality =
         exactValue > 0
-            ? approximateValue / exactValue * 100
+            ? iterativeValue / exactValue * 100
             : 100;
 
     return (
@@ -307,7 +307,7 @@ export function Knapsack() {
 
             <div className="kn-banner">
                 MOTOR C++ · Ejecución real de fuerza bruta
-                y Modified Greedy.
+                recursiva e iterativa.
             </div>
 
             <div className="kn-layout">
@@ -348,11 +348,11 @@ export function Knapsack() {
                             </option>
 
                             <option value="exact">
-                                Exacto
+                                Recursivo (referencia)
                             </option>
 
-                            <option value="approximate">
-                                Aproximado
+                            <option value="iterative">
+                                Iterativo (propio)
                             </option>
                         </select>
                     </label>
@@ -470,8 +470,8 @@ export function Knapsack() {
                                             className={`trace-${state.type}`}
                                         >
                                             {result.method === 'exact'
-                                                ? 'EXACTO'
-                                                : 'GREEDY'}
+                                                ? 'RECURSIVO'
+                                                : 'ITERATIVO'}
 
                                             {' / '}
 
@@ -587,8 +587,8 @@ export function Knapsack() {
                                         >
                                             <h4>
                                                 {result.method === 'exact'
-                                                    ? 'FUERZA BRUTA'
-                                                    : 'MODIFIED GREEDY'}
+                                                    ? 'FUERZA BRUTA RECURSIVA'
+                                                    : 'FUERZA BRUTA ITERATIVA'}
                                             </h4>
 
                                             {!visible.length && (
@@ -682,8 +682,8 @@ export function Knapsack() {
 
                                 <small>
                                     {r.method === 'exact'
-                                        ? 'FUERZA BRUTA'
-                                        : 'MODIFIED GREEDY'}
+                                        ? 'FUERZA BRUTA RECURSIVA'
+                                        : 'FUERZA BRUTA ITERATIVA'}
                                 </small>
 
                                 <div
@@ -699,9 +699,7 @@ export function Knapsack() {
                                 <p className="kn-result-label">
                                     {finished
                                         ? 'SOLUCIÓN FINAL'
-                                        : r.method === 'exact'
-                                            ? 'COMBINACIÓN ACTUAL'
-                                            : 'PODER ACUMULADO'}
+                                        : 'COMBINACIÓN ACTUAL'}
                                 </p>
 
                                 <h2 className={exceeded ? 'kn-over' : ''}>
@@ -732,7 +730,7 @@ export function Knapsack() {
                                         .join(', ') || 'Sin selección'}
                                 </p>
 
-                                {r.method === 'exact' && (
+                                {(
                                     <div className="kn-best">
 
                                         <small>
@@ -767,7 +765,7 @@ export function Knapsack() {
                                         <small>
                                             {r.method === 'exact'
                                                 ? 'LLAMADAS RECURSIVAS'
-                                                : 'OPERACIONES'}
+                                                : 'BITS EVALUADOS'}
                                         </small>
 
                                         <strong>
@@ -815,12 +813,12 @@ export function Knapsack() {
 
 
                     {exactResult &&
-                     approximateResult &&
+                     iterativeResult &&
                      step >= max && (
 
                         <div className="kn-result">
 
-                            <small>CALIDAD DE APROXIMACIÓN</small>
+                            <small>COINCIDENCIA DEL VALOR ÓPTIMO</small>
 
                             <h2>
                                 {quality.toFixed(2)}
@@ -833,7 +831,7 @@ export function Knapsack() {
                             />
 
                             <p>
-                                Brecha: {
+                                Diferencia relativa: {
                                     (100 - quality).toFixed(2)
                                 }%
                             </p>

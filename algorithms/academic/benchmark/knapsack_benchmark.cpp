@@ -162,13 +162,13 @@ void runComparison(
                 );
 
             Measurement exact;
-            Measurement approximate;
+            Measurement iterative;
 
             // Alternate execution order.
             if (rep % 2 == 0)
             {
-                approximate = measure(
-                    solveApproximate, instance
+                iterative = measure(
+                    solveIterative, instance
                 );
 
                 exact = measure(
@@ -181,18 +181,16 @@ void runComparison(
                     solveExact, instance
                 );
 
-                approximate = measure(
-                    solveApproximate, instance
+                iterative = measure(
+                    solveIterative, instance
                 );
             }
 
             if (!validateSolution(
                     instance, exact.solution) ||
                 !validateSolution(
-                    instance, approximate.solution) ||
-                approximate.solution.totalPower >
-                    exact.solution.totalPower ||
-                2 * approximate.solution.totalPower <
+                    instance, iterative.solution) ||
+                iterative.solution.totalPower !=
                     exact.solution.totalPower)
             {
                 throw std::runtime_error(
@@ -208,9 +206,9 @@ void runComparison(
             );
 
             writeResult(
-                file, "comparison", "approximate",
+                file, "comparison", "iterative",
                 instance, n, rep, seed,
-                budgetRatio, approximate, true,
+                budgetRatio, iterative, true,
                 exact.solution.totalPower
             );
 
@@ -219,60 +217,9 @@ void runComparison(
                 << " | Rep=" << rep
                 << " | Exact="
                 << exact.elapsedMs << " ms"
-                << " | Approx="
-                << approximate.elapsedMs << " ms"
+                << " | Iterative="
+                << iterative.elapsedMs << " ms"
                 << "\n";
-        }
-    }
-}
-
-void runScalability(
-    std::ofstream& file,
-    const std::vector<std::size_t>& sizes,
-    int repetitions)
-{
-    constexpr double budgetRatio = 0.5;
-
-    std::cout << "\nEXPERIMENT B: SCALABILITY\n";
-
-    for (std::size_t n : sizes)
-    {
-        for (int rep = 1;
-             rep <= repetitions; ++rep)
-        {
-            std::uint64_t seed =
-                2026ULL + n * 1000ULL + rep;
-
-            Instance instance =
-                generateInstance(
-                    n, seed, budgetRatio
-                );
-
-            Measurement approximate = measure(
-                solveApproximate, instance
-            );
-
-            if (!validateSolution(
-                instance, approximate.solution))
-            {
-                throw std::runtime_error(
-                    "Scalability validation failed"
-                );
-            }
-
-            writeResult(
-                file, "scalability", "approximate",
-                instance, n, rep, seed,
-                budgetRatio, approximate,
-                false, 0
-            );
-
-            std::cout
-                << "N=" << n
-                << " | Rep=" << rep
-                << " | Approx="
-                << approximate.elapsedMs
-                << " ms\n";
         }
     }
 }
@@ -285,13 +232,11 @@ int main(int argc, char* argv[])
             argc > 1 ? argv[1] : "quick";
 
         if (mode != "quick" &&
-            mode != "comparison" &&
-            mode != "scalability" &&
-            mode != "all")
+            mode != "comparison")
         {
             std::cerr
                 << "Usage: knapsack_benchmark "
-                << "[quick|comparison|scalability|all]\n";
+                << "[quick|comparison]\n";
 
             return 1;
         }
@@ -301,7 +246,7 @@ int main(int argc, char* argv[])
         );
 
         std::string output =
-            "algorithms/academic/results/knapsack_"
+            "algorithms/academic/results/knapsack_exhaustive_"
             + mode + ".csv";
 
         std::ofstream file(output);
@@ -333,22 +278,15 @@ int main(int argc, char* argv[])
             generateInstance(12, 42, 0.5);
 
         solveExact(warmup);
-        solveApproximate(warmup);
+        solveIterative(warmup);
 
         Timer totalTimer;
 
         const std::vector<std::size_t>
             comparisonSizes = {
-                8, 10, 12, 15, 18,
-                20, 22, 24, 26, 28
+                8, 10, 12, 14, 16, 18, 20, 22
             };
 
-        const std::vector<std::size_t>
-            scalabilitySizes = {
-                100, 500, 1000, 5000,
-                10000, 50000, 100000,
-                500000, 1000000
-            };
 
         if (mode == "quick")
         {
@@ -356,26 +294,17 @@ int main(int argc, char* argv[])
                 file, {8, 12, 16, 20}, 3
             );
 
-            runScalability(
-                file, {100, 1000, 10000}, 3
-            );
+
         }
 
-        if (mode == "comparison" ||
-            mode == "all")
+        if (mode == "comparison")
         {
             runComparison(
                 file, comparisonSizes, 10
             );
         }
 
-        if (mode == "scalability" ||
-            mode == "all")
-        {
-            runScalability(
-                file, scalabilitySizes, 10
-            );
-        }
+
 
         file.close();
 

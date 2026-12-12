@@ -112,7 +112,7 @@ app.post('/api/solve', async (req, res) => {
 
     if (
         problem !== 'knapsack' ||
-        !['exact', 'approximate'].includes(method) ||
+        !['exact', 'iterative'].includes(method) ||
         !input
     ) {
         return res.status(400).json({

@@ -1,7 +1,7 @@
 
 add_library(knapsack STATIC
     exact.cpp
-    approximate.cpp
+    iterative.cpp
 )
 
 target_include_directories(knapsack
