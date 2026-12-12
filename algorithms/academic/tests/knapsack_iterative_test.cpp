@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 #include "knapsack.hpp"
-#include "../common/timer.hpp"
+#include "../../common/timer.hpp"
 
 using namespace avp::knapsack;
 using namespace avp::common;
@@ -49,11 +49,11 @@ bool runTest(
     double exactTime = exactTimer.elapsedMs();
 
     Timer approxTimer;
-    Solution approximate = solveApproximate(instance);
+    Solution iterative = solveIterative(instance);
     double approxTime = approxTimer.elapsedMs();
 
     double quality = exact.totalPower > 0
-        ? 100.0 * approximate.totalPower
+        ? 100.0 * iterative.totalPower
           / exact.totalPower
         : 100.0;
 
@@ -64,16 +64,16 @@ bool runTest(
     std::cout << "Exact power: "
               << exact.totalPower << "\n";
 
-    std::cout << "Approximate power: "
-              << approximate.totalPower << "\n";
+    std::cout << "Iterative power: "
+              << iterative.totalPower << "\n";
 
-    std::cout << "Approximate cost: "
-              << approximate.totalCost << "\n";
+    std::cout << "Iterative cost: "
+              << iterative.totalCost << "\n";
 
     std::cout << "Selected heroes:\n";
 
     for (std::size_t index :
-         approximate.selectedIndices)
+         iterative.selectedIndices)
     {
         std::cout << " - "
                   << instance.heroes[index].name
@@ -86,15 +86,14 @@ bool runTest(
     std::cout << "Exact time: "
               << exactTime << " ms\n";
 
-    std::cout << "Approximate time: "
+    std::cout << "Iterative time: "
               << approxTime << " ms\n";
 
     bool passed =
         validateSolution(instance, exact)
-        && validateSolution(instance, approximate)
-        && approximate.totalPower == expectedPower
-        && approximate.totalPower <= exact.totalPower
-        && 2 * approximate.totalPower >= exact.totalPower;
+        && validateSolution(instance, iterative)
+        && iterative.totalPower == expectedPower
+        && iterative.totalPower == exact.totalPower;
 
     std::cout << "Test: "
               << (passed ? "PASSED" : "FAILED")
@@ -154,8 +153,8 @@ int main()
     );
 
     passed &= runTest(
-        "Non-optimal approximation scenario",
-        nonOptimalCase, 160
+        "Former greedy counterexample",
+        nonOptimalCase, 220
     );
 
     passed &= runTest(
@@ -169,7 +168,7 @@ int main()
     );
 
     std::cout << "\n================================\n";
-    std::cout << "MODIFIED GREEDY: "
+    std::cout << "ITERATIVE EXHAUSTIVE: "
               << (passed ? "ALL TESTS PASSED"
                          : "TESTS FAILED")
               << "\n";

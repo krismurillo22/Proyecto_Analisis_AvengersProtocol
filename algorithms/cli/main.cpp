@@ -28,8 +28,7 @@ json solveKnapsack(
     }
 
     // Prevent excessive execution times in the simulator.
-    if (heroes.size() > 1000 ||
-        (method == "exact" && heroes.size() > 24)) {
+    if (heroes.size() > 22) {
         return {
             {"problem", "knapsack"},
             {"method", method},
@@ -62,7 +61,7 @@ json solveKnapsack(
     }
 
     if (method != "exact" &&
-        method != "approximate") {
+        method != "iterative") {
         throw std::invalid_argument("Invalid method");
     }
 
@@ -72,7 +71,7 @@ json solveKnapsack(
     Solution solution =
         method == "exact"
         ? solveExact(instance)
-        : solveApproximate(instance);
+        : solveIterative(instance);
 
     const double elapsedMs = timer.elapsedMs();
 
@@ -82,7 +81,7 @@ json solveKnapsack(
     Solution tracedSolution =
         method == "exact"
         ? solveExactTraced(instance, trace)
-        : solveApproximateTraced(instance, trace);
+        : solveIterativeTraced(instance, trace);
 
     // Verify that recording did not change the result.
     if (solution.totalPower != tracedSolution.totalPower ||

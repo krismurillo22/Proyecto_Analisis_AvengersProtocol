@@ -54,7 +54,7 @@ namespace avp::knapsack
 
     // Original solver interfaces.
     Solution solveExact(const Instance& instance);
-    Solution solveApproximate(const Instance& instance);
+    Solution solveIterative(const Instance& instance);
 
     // Solver interfaces with animation support.
     Solution solveExactTraced(
@@ -62,7 +62,7 @@ namespace avp::knapsack
         Trace& trace
     );
 
-    Solution solveApproximateTraced(
+    Solution solveIterativeTraced(
         const Instance& instance,
         Trace& trace
     );

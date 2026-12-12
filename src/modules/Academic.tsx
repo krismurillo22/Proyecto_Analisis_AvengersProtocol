@@ -40,7 +40,7 @@ export function ComparativeAnalysis() {
         .map(e => ({
             e,
             a: filtered.find(a =>
-                a.method === 'approximate' &&
+                a.method === (problem === 'knapsack' ? 'iterative' : 'approximate') &&
                 a.size === e.size &&
                 a.skills === e.skills &&
                 a.seed === e.seed &&
@@ -99,7 +99,7 @@ export function ComparativeAnalysis() {
                         !Object.prototype.hasOwnProperty.call(
                             names, p
                         ) ||
-                        !['exact', 'approximate'].includes(method)
+                        !(p === 'knapsack' ? ['exact', 'iterative'] : ['exact', 'approximate']).includes(method)
                     ) {
                         throw new Error(
                             'Problema o método inválido.'
@@ -229,7 +229,7 @@ export function ComparativeAnalysis() {
 
             <p>
                 Compara los tiempos de ejecución y la calidad
-                de las soluciones exactas y aproximadas.
+                de las soluciones de referencia y sus alternativas.
             </p>
 
             <div className="panel">
@@ -310,8 +310,8 @@ export function ComparativeAnalysis() {
                             N={r.size} · R{r.repetition}
                             {' · '}
                             {r.method === 'exact'
-                                ? 'Exacto'
-                                : 'Aproximado'}
+                                ? (problem === 'knapsack' ? 'Recursivo' : 'Exacto')
+                                : (problem === 'knapsack' ? 'Iterativo' : 'Aproximado')}
                         </span>
 
                         <div>
@@ -337,7 +337,7 @@ export function ComparativeAnalysis() {
                 <small>CALIDAD DE SOLUCIÓN</small>
 
                 {!pairs.length && (
-                    <p>No hay pares exacto/aproximado comparables.</p>
+                    <p>No hay pares comparables.</p>
                 )}
 
                 <table>
@@ -348,8 +348,8 @@ export function ComparativeAnalysis() {
                                 'N',
                                 'Semilla',
                                 'Rep.',
-                                'Exacto',
-                                'Aprox.',
+                                problem === 'knapsack' ? 'Recursivo' : 'Exacto',
+                                problem === 'knapsack' ? 'Iterativo' : 'Aprox.',
                                 'Brecha %'
                             ].map(h => (
                                 <th key={h}>{h}</th>

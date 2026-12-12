@@ -1,5 +1,5 @@
 
-export type Method = 'exact' | 'approximate';
+export type Method = 'exact' | 'approximate' | 'iterative';
 
 export type Hero = {
     id: string;

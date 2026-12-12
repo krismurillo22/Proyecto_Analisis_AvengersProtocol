@@ -96,17 +96,17 @@ if(AVP_ACADEMIC)
         COMMAND knapsack_test
     )
 
-    add_executable(knapsack_approximate_test
-        academic/tests/knapsack_approximate_test.cpp
+    add_executable(knapsack_iterative_test
+        academic/tests/knapsack_iterative_test.cpp
     )
 
-    target_link_libraries(knapsack_approximate_test
+    target_link_libraries(knapsack_iterative_test
         PRIVATE knapsack
     )
 
     add_test(
-        NAME KnapsackApproximateTest
-        COMMAND knapsack_approximate_test
+        NAME KnapsackIterativeTest
+        COMMAND knapsack_iterative_test
     )
 
     add_executable(knapsack_validation_test

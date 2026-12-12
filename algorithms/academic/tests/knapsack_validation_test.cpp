@@ -95,7 +95,7 @@ int main()
     for (const Instance& instance : invalidCases)
     {
         if (!rejectsInvalid(solveExact, instance) ||
-            !rejectsInvalid(solveApproximate, instance))
+            !rejectsInvalid(solveIterative, instance))
         {
             std::cerr << "Invalid input test FAILED\n";
             return 1;
@@ -119,17 +119,17 @@ int main()
 
         Solution exact = solveExact(instance);
 
-        Solution approximate =
-            solveApproximate(instance);
+        Solution iterative =
+            solveIterative(instance);
 
         std::uint64_t expectedOperations =
             (1ULL << (n + 1)) - 1;
 
         bool valid =
             validateSolution(instance, exact) &&
-            validateSolution(instance, approximate) &&
-            approximate.totalPower <= exact.totalPower &&
-            2 * approximate.totalPower >= exact.totalPower &&
+            validateSolution(instance, iterative) &&
+            iterative.totalPower == exact.totalPower &&
+            iterative.operations == n * (1ULL << n) &&
             exact.operations == expectedOperations;
 
         if (!valid)
@@ -144,7 +144,7 @@ int main()
         }
 
         double quality = exact.totalPower > 0
-            ? 100.0 * approximate.totalPower
+            ? 100.0 * iterative.totalPower
               / exact.totalPower
             : 100.0;
 
@@ -157,7 +157,7 @@ int main()
             worstN = n;
         }
 
-        if (approximate.totalPower ==
+        if (iterative.totalPower ==
             exact.totalPower)
         {
             ++optimalMatches;
@@ -214,7 +214,7 @@ int main()
     std::cout << "Total validation time: "
               << elapsed << " ms\n";
 
-    std::cout << "Approximation guarantee: PASSED\n";
+    std::cout << "Exact objective equality: PASSED\n";
     std::cout << "ALL VALIDATIONS PASSED\n";
 
     return 0;
