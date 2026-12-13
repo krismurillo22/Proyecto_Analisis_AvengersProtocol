@@ -1,5 +1,5 @@
 
-// Knapsack: exact / iterative.
+// Knapsack and TSP: exact / iterative.
 // Set Cover: exact / approximate / own (own algorithm).
 export type Method = 'exact' | 'approximate' | 'iterative' | 'own';
 
@@ -40,6 +40,7 @@ export type Problem = keyof Inputs;
 export type EventType =
     | 'start'
     | 'evaluate'
+    | 'visit'
     | 'reject'
     | 'new_best'
     | 'sort'
@@ -54,6 +55,7 @@ export type ExecutionStep = {
     type?: EventType;
     totalCost?: number;
     totalPower?: number;
+    totalDistance?: number;
     coveredSkills?: string[];
     operations?: number;
     candidateId?: string | null;

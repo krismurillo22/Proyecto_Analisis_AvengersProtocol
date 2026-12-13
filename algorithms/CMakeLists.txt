@@ -49,7 +49,7 @@ target_include_directories(avengers_engine
 )
 
 target_link_libraries(avengers_engine
-    PRIVATE knapsack set_cover
+    PRIVATE knapsack set_cover tsp
 )
 
 
