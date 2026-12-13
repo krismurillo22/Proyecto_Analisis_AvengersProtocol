@@ -36,6 +36,7 @@ endif()
 # Algorithm modules
 add_subdirectory(knapsack)
 add_subdirectory(set-cover)
+add_subdirectory(tsp)
 
 # Shared simulator engine
 add_executable(avengers_engine
@@ -151,5 +152,9 @@ if(AVP_ACADEMIC)
     target_link_libraries(set_cover_benchmark
         PRIVATE set_cover
     )
+
+    add_executable(tsp_test academic/tests/tsp_test.cpp)
+    target_link_libraries(tsp_test PRIVATE tsp)
+    add_test(NAME TspTest COMMAND tsp_test)
 
 endif()
