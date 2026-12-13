@@ -249,8 +249,8 @@ export function Tsp() {
                                 <circle cx={city.x} cy={city.y} r="10" fill="#081421"
                                     stroke={city.id === base ? '#00c8ff' : '#f59e0b'} strokeWidth="2"/>
                                 <circle cx={city.x} cy={city.y} r="3.5" fill="#edf5ff"/>
-                                <text x={city.x + (city.x > 665 ? -15 : 15)}
-                                    textAnchor={city.x > 665 ? 'end' : 'start'}
+                                <text x={city.x + (city.x > 620 ? -15 : 15)}
+                                    textAnchor={city.x > 620 ? 'end' : 'start'}
                                     y={city.y + (city.y < 32 ? 22 : -12)}>
                                     {city.name}
                                 </text>

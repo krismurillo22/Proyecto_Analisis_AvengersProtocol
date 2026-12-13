@@ -105,6 +105,10 @@
     border-top-style: dashed;
 }
 
+.tsp-board {
+    container-type: inline-size;
+}
+
 .tsp-map {
     display: block;
     width: 100%;
@@ -123,6 +127,20 @@
     paint-order: stroke;
     font-size: 15px;
     font-weight: 600;
+}
+
+@container (max-width: 560px) {
+    .tsp-map text {
+        font-size: 21px;
+        stroke-width: 5px;
+    }
+}
+
+@container (max-width: 360px) {
+    .tsp-map text {
+        font-size: 29px;
+        stroke-width: 7px;
+    }
 }
 
 .tsp .tsp-controls {
