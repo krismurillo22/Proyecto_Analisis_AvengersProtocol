@@ -52,4 +52,5 @@ namespace avp::tsp
     };
 
     Solution solveExact(const Instance& instance);
+    Solution solveIterative(const Instance& instance);
 }

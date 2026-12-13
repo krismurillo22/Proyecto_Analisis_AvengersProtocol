@@ -1,7 +1,9 @@
 #include "tsp.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <limits>
+#include <random>
 #include <stdexcept>
 
 using namespace avp::tsp;
@@ -39,6 +41,51 @@ void checkCase(const std::vector<City>& cities, std::size_t start, double optimu
 {
     const Instance instance(cities, cities.at(start).id);
     checkTour(cities, start, solveExact(instance), optimum);
+    checkTour(cities, start, solveIterative(instance), optimum);
+}
+
+// Independent reference: permute a list of destinations using the STL,
+// computing distances directly from coordinates instead of the solver matrix.
+double referenceOptimum(const std::vector<City>& cities, std::size_t start)
+{
+    Route order;
+    for (std::size_t i = 0; i < cities.size(); ++i)
+    {
+        if (i != start) order.push_back(i);
+    }
+
+    double best = std::numeric_limits<double>::infinity();
+    do
+    {
+        double length = 0.0;
+        std::size_t previous = start;
+        for (const auto next : order)
+        {
+            length += distance(cities[previous], cities[next]);
+            previous = next;
+        }
+        best = std::min(best, length + distance(cities[previous], cities[start]));
+    } while (std::next_permutation(order.begin(), order.end()));
+    return best;
+}
+
+void checkRandomCases()
+{
+    std::mt19937 rng(2026);
+    std::uniform_real_distribution<double> coordinate(-100.0, 100.0);
+    for (std::size_t n = 2; n <= 8; ++n)
+    {
+        for (std::size_t repetition = 0; repetition < 10; ++repetition)
+        {
+            std::vector<City> cities;
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                cities.push_back({std::to_string(i), "City", coordinate(rng), coordinate(rng)});
+            }
+            const std::size_t start = repetition % n;
+            checkCase(cities, start, referenceOptimum(cities, start));
+        }
+    }
 }
 
 void expectInvalid(const std::vector<City>& cities, const std::string& base)
@@ -89,6 +136,9 @@ int main()
         }
         expectInvalid(tooMany, "0");
 
+        tooMany.pop_back();
+        checkCase(tooMany, 4, 0);
+        checkRandomCases();
         std::cout << "TSP tours and input validation passed\n";
     }
     catch (const std::exception& error)

@@ -1,4 +1,4 @@
-#include "tsp.hpp"
+#include "search.hpp"
 
 #include <utility>
 
@@ -6,31 +6,20 @@ namespace avp::tsp
 {
     namespace
     {
-        void enumerate(const Instance& instance, Route& route,
-                       std::size_t position, Solution& best)
+        void enumerate(Search& search, std::size_t position)
         {
             // The first and last entries are always the selected base.
+            Route& route = search.route;
             if (position == route.size() - 1)
             {
-                double length = 0.0;
-                for (std::size_t i = 1; i < route.size(); ++i)
-                {
-                    length += instance.leg(route[i - 1], route[i]);
-                }
-
-                ++best.routesEvaluated;
-                if (best.routesEvaluated == 1 || length < best.totalDistance)
-                {
-                    best.totalDistance = length;
-                    best.route = route;
-                }
+                search.evaluate();
                 return;
             }
 
             for (std::size_t i = position; i < route.size() - 1; ++i)
             {
                 std::swap(route[position], route[i]);
-                enumerate(instance, route, position + 1, best);
+                enumerate(search, position + 1);
                 std::swap(route[position], route[i]);
             }
         }
@@ -38,9 +27,8 @@ namespace avp::tsp
 
     Solution solveExact(const Instance& instance)
     {
-        Route route = instance.initialRoute();
-        Solution best;
-        enumerate(instance, route, 1, best);
-        return best;
+        Search search(instance);
+        enumerate(search, 1);
+        return search.finish();
     }
 }
