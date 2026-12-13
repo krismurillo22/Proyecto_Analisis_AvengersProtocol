@@ -51,6 +51,17 @@ namespace avp::tsp
         std::uint64_t routesEvaluated = 0;
     };
 
-    Solution solveExact(const Instance& instance);
-    Solution solveIterative(const Instance& instance);
+    struct TraceEvent
+    {
+        std::string type;
+        std::string message;
+        Route route;
+        double totalDistance;
+        std::uint64_t routesEvaluated;
+    };
+
+    using Trace = std::vector<TraceEvent>;
+
+    Solution solveExact(const Instance& instance, Trace* trace = nullptr);
+    Solution solveIterative(const Instance& instance, Trace* trace = nullptr);
 }

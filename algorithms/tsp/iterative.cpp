@@ -31,9 +31,9 @@ namespace avp::tsp
         }
     }
 
-    Solution solveIterative(const Instance& instance)
+    Solution solveIterative(const Instance& instance, Trace* trace)
     {
-        Search search(instance);
+        Search search(instance, trace);
         do
         {
             search.evaluate();

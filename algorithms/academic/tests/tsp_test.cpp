@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <random>
+#include <set>
 #include <stdexcept>
 
 using namespace avp::tsp;
@@ -40,8 +41,44 @@ void checkTour(const std::vector<City>& cities, std::size_t start,
 void checkCase(const std::vector<City>& cities, std::size_t start, double optimum)
 {
     const Instance instance(cities, cities.at(start).id);
-    checkTour(cities, start, solveExact(instance), optimum);
-    checkTour(cities, start, solveIterative(instance), optimum);
+    Trace trace;
+    for (auto solver : {solveExact, solveIterative})
+    {
+        const auto result = solver(instance, nullptr);
+        checkTour(cities, start, result, optimum);
+        const auto traced = solver(instance, &trace);
+        check(result.route == traced.route &&
+              result.totalDistance == traced.totalDistance &&
+              result.routesEvaluated == traced.routesEvaluated,
+              "Trace changed the result");
+
+        check(!trace.empty() && trace.size() <= 39, "Invalid trace length");
+        check(trace.front().type == "start" && trace.front().route == Route{start},
+              "Missing start event");
+        check(trace.back().type == "finish" && trace.back().route == result.route &&
+              trace.back().totalDistance == result.totalDistance &&
+              trace.back().routesEvaluated == result.routesEvaluated,
+              "Wrong finish event");
+
+        std::set<Route> candidates;
+        for (const auto& step : trace)
+        {
+            double length = 0.0;
+            for (std::size_t i = 1; i < step.route.size(); ++i)
+            {
+                length += distance(cities.at(step.route[i - 1]), cities.at(step.route[i]));
+            }
+            check(std::abs(step.totalDistance - length) < 1e-9, "Wrong step length");
+            if (step.type == "evaluate" || step.type == "new_best")
+            {
+                check(candidates.insert(step.route).second, "Repeated candidate");
+            }
+        }
+        if (result.routesEvaluated <= 12)
+        {
+            check(candidates.size() == result.routesEvaluated, "Missing candidate");
+        }
+    }
 }
 
 // Independent reference: permute a list of destinations using the STL,

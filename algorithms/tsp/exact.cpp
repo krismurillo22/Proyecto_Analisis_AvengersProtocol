@@ -25,9 +25,9 @@ namespace avp::tsp
         }
     }
 
-    Solution solveExact(const Instance& instance)
+    Solution solveExact(const Instance& instance, Trace* trace)
     {
-        Search search(instance);
+        Search search(instance, trace);
         enumerate(search, 1);
         return search.finish();
     }
