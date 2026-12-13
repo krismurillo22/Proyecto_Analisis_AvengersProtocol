@@ -157,4 +157,7 @@ if(AVP_ACADEMIC)
     target_link_libraries(tsp_test PRIVATE tsp)
     add_test(NAME TspTest COMMAND tsp_test)
 
+    add_executable(tsp_benchmark academic/benchmark/tsp_benchmark.cpp)
+    target_link_libraries(tsp_benchmark PRIVATE tsp)
+
 endif()
