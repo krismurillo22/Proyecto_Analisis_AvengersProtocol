@@ -101,7 +101,7 @@ app.get('/api/health', (req, res) => {
     res.status(available ? 200 : 503).json({
         status: available ? 'online' : 'offline',
         engine: available ? 'available' : 'missing',
-        problems: ['knapsack', 'set-cover']
+        problems: ['knapsack', 'tsp', 'set-cover']
     });
 });
 
@@ -133,14 +133,33 @@ function validSetCover({ heroes, required }) {
     );
 }
 
+function validTsp({ cities, startId }) {
+    return (
+        Array.isArray(cities) &&
+        cities.length > 0 &&
+        cities.every(city =>
+            city &&
+            typeof city.id === 'string' &&
+            city.id.trim() !== '' &&
+            city.id.length <= 128 &&
+            typeof city.name === 'string' &&
+            Number.isFinite(city.x) && Number.isFinite(city.y) &&
+            Math.abs(city.x) <= Number.MAX_SAFE_INTEGER &&
+            Math.abs(city.y) <= Number.MAX_SAFE_INTEGER
+        ) &&
+        new Set(cities.map(city => city.id)).size === cities.length &&
+        cities.some(city => city.id === startId)
+    );
+}
+
 // Shared endpoint for all algorithms.
 app.post('/api/solve', async (req, res) => {
 
     const { problem, method, input } = req.body ?? {};
 
     if (
-        !['knapsack', 'set-cover'].includes(problem) ||
-        (problem === 'knapsack' &&
+        !['knapsack', 'tsp', 'set-cover'].includes(problem) ||
+        ((problem === 'knapsack' || problem === 'tsp') &&
             !['exact', 'iterative'].includes(method)) ||
         (problem === 'set-cover' &&
             !['exact', 'approximate', 'own'].includes(method)) ||
@@ -149,6 +168,13 @@ app.post('/api/solve', async (req, res) => {
         return res.status(400).json({
             status: 'error',
             message: 'Invalid problem, method or input'
+        });
+    }
+
+    if (problem === 'tsp' && !validTsp(input)) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid TSP input'
         });
     }
 
@@ -217,5 +243,5 @@ app.listen(PORT, '127.0.0.1', () => {
                 : 'NOT FOUND'
         }`
     );
-    console.log('Available modules: Knapsack, Set Cover');
+    console.log('Available modules: Knapsack, TSP, Set Cover');
 });

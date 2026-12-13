@@ -10,6 +10,12 @@ const names = {
 
 type Problem = keyof typeof names;
 
+const alternatives: Record<Problem, string[]> = {
+    knapsack: ['iterative'],
+    tsp: ['iterative', 'approximate'],
+    'set-cover': ['approximate']
+};
+
 type Row = {
     problem: Problem;
     size: number;
@@ -21,6 +27,12 @@ type Row = {
     objective: number;
     scenario: string;
 };
+
+function scenarioKey(row: Row) {
+    return JSON.stringify([
+        row.problem, row.size, row.skills, row.seed, row.repetition, row.scenario
+    ]);
+}
 
 export function ComparativeAnalysis() {
 
@@ -35,20 +47,23 @@ export function ComparativeAnalysis() {
         r => r.problem === problem
     );
 
-    const pairs = filtered
-        .filter(r => r.method === 'exact')
-        .map(e => ({
-            e,
-            a: filtered.find(a =>
-                a.method === (problem === 'knapsack' ? 'iterative' : 'approximate') &&
-                a.size === e.size &&
-                a.skills === e.skills &&
-                a.seed === e.seed &&
-                a.repetition === e.repetition &&
-                a.scenario === e.scenario
-            )
-        }))
-        .filter(p => p.a !== undefined);
+    const reference = new Map(
+        filtered.filter(row => row.method === 'exact')
+            .map(row => [scenarioKey(row), row])
+    );
+    const pairs = filtered.flatMap(alternative => {
+        if (alternative.method === 'exact') return [];
+        const exact = reference.get(scenarioKey(alternative));
+        return exact ? [{ exact, alternative }] : [];
+    });
+    const iterative = problem === 'knapsack' || filtered.some(row => row.method === 'iterative');
+    const mixed = iterative && filtered.some(row => row.method === 'approximate');
+    const referenceName = iterative ? 'Recursivo' : 'Exacto';
+
+    function methodName(method: string) {
+        if (method === 'exact') return referenceName;
+        return method === 'iterative' ? 'Iterativo' : 'Aproximado';
+    }
 
     const max = Math.max(
         0.000001,
@@ -99,7 +114,7 @@ export function ComparativeAnalysis() {
                         !Object.prototype.hasOwnProperty.call(
                             names, p
                         ) ||
-                        !(p === 'knapsack' ? ['exact', 'iterative'] : ['exact', 'approximate']).includes(method)
+                        (method !== 'exact' && !alternatives[p as Problem].includes(method))
                     ) {
                         throw new Error(
                             'Problema o método inválido.'
@@ -167,15 +182,7 @@ export function ComparativeAnalysis() {
                 throw new Error('El CSV está vacío.');
             }
 
-            const keys = data.map(r => [
-                r.problem,
-                r.size,
-                r.skills,
-                r.seed,
-                r.repetition,
-                r.scenario,
-                r.method
-            ].join(','));
+            const keys = data.map(row => scenarioKey(row) + row.method);
 
             if (new Set(keys).size !== keys.length) {
                 throw new Error(
@@ -198,18 +205,18 @@ export function ComparativeAnalysis() {
         }
     }
 
-    function gap(exact: Row, approximate: Row) {
+    function gap(exact: Row, alternative: Row) {
 
         if (exact.objective === 0) {
-            return approximate.objective === 0
+            return alternative.objective === 0
                 ? '0.00%'
                 : 'N/D';
         }
 
         const difference =
             exact.problem === 'knapsack'
-                ? exact.objective - approximate.objective
-                : approximate.objective - exact.objective;
+                ? exact.objective - alternative.objective
+                : alternative.objective - exact.objective;
 
         return (
             difference / exact.objective * 100
@@ -309,9 +316,7 @@ export function ComparativeAnalysis() {
                         <span>
                             N={r.size} · R{r.repetition}
                             {' · '}
-                            {r.method === 'exact'
-                                ? (problem === 'knapsack' ? 'Recursivo' : 'Exacto')
-                                : (problem === 'knapsack' ? 'Iterativo' : 'Aproximado')}
+                            {methodName(r.method)}
                         </span>
 
                         <div>
@@ -348,8 +353,8 @@ export function ComparativeAnalysis() {
                                 'N',
                                 'Semilla',
                                 'Rep.',
-                                problem === 'knapsack' ? 'Recursivo' : 'Exacto',
-                                problem === 'knapsack' ? 'Iterativo' : 'Aprox.',
+                                referenceName,
+                                mixed ? 'Alternativa' : iterative ? 'Iterativo' : 'Aprox.',
                                 'Brecha %'
                             ].map(h => (
                                 <th key={h}>{h}</th>
@@ -359,14 +364,17 @@ export function ComparativeAnalysis() {
 
                     <tbody>
 
-                        {pairs.map(({ e, a }, i) => (
-                            <tr key={i}>
-                                <td>{e.size}</td>
-                                <td>{e.seed}</td>
-                                <td>{e.repetition}</td>
-                                <td>{e.objective}</td>
-                                <td>{a!.objective}</td>
-                                <td>{gap(e, a!)}</td>
+                        {pairs.map(({ exact, alternative }) => (
+                            <tr key={scenarioKey(exact) + alternative.method}>
+                                <td>{exact.size}</td>
+                                <td>{exact.seed}</td>
+                                <td>{exact.repetition}</td>
+                                <td>{exact.objective}</td>
+                                <td>
+                                    {mixed && methodName(alternative.method) + ' · '}
+                                    {alternative.objective}
+                                </td>
+                                <td>{gap(exact, alternative)}</td>
                             </tr>
                         ))}
 
