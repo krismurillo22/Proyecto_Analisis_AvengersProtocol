@@ -101,9 +101,37 @@ app.get('/api/health', (req, res) => {
     res.status(available ? 200 : 503).json({
         status: available ? 'online' : 'offline',
         engine: available ? 'available' : 'missing',
-        problems: ['knapsack']
+        problems: ['knapsack', 'set-cover']
     });
 });
+
+// Validate a list of skill names.
+function validSkills(skills) {
+    return (
+        Array.isArray(skills) &&
+        skills.length <= 100 &&
+        skills.every(s =>
+            typeof s === 'string' &&
+            s.trim() !== '' &&
+            s.length <= 40
+        )
+    );
+}
+
+function validSetCover({ heroes, required }) {
+    return (
+        validSkills(required) &&
+        Array.isArray(heroes) &&
+        heroes.every(h =>
+            h &&
+            typeof h.id === 'string' &&
+            h.id.trim() !== '' &&
+            typeof h.name === 'string' &&
+            validSkills(h.skills)
+        ) &&
+        new Set(heroes.map(h => h.id)).size === heroes.length
+    );
+}
 
 // Shared endpoint for all algorithms.
 app.post('/api/solve', async (req, res) => {
@@ -111,8 +139,11 @@ app.post('/api/solve', async (req, res) => {
     const { problem, method, input } = req.body ?? {};
 
     if (
-        problem !== 'knapsack' ||
-        !['exact', 'iterative'].includes(method) ||
+        !['knapsack', 'set-cover'].includes(problem) ||
+        (problem === 'knapsack' &&
+            !['exact', 'iterative'].includes(method)) ||
+        (problem === 'set-cover' &&
+            !['exact', 'approximate', 'own'].includes(method)) ||
         !input
     ) {
         return res.status(400).json({
@@ -121,9 +152,16 @@ app.post('/api/solve', async (req, res) => {
         });
     }
 
+    if (problem === 'set-cover' && !validSetCover(input)) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Invalid set cover input'
+        });
+    }
+
     const { heroes, budget } = input;
 
-    if (
+    if (problem === 'knapsack' && (
         !Array.isArray(heroes) ||
         !Number.isInteger(budget) ||
         budget < 0 ||
@@ -141,7 +179,7 @@ app.post('/api/solve', async (req, res) => {
         ) ||
         new Set(heroes.map(h => h.id)).size !== heroes.length ||
         heroes.some(h => !h.id.trim())
-    ) {
+    )) {
         return res.status(400).json({
             status: 'error',
             message: 'Invalid knapsack input'
@@ -179,5 +217,5 @@ app.listen(PORT, '127.0.0.1', () => {
                 : 'NOT FOUND'
         }`
     );
-    console.log('Available modules: Knapsack');
+    console.log('Available modules: Knapsack, Set Cover');
 });

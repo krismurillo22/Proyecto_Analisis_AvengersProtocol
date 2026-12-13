@@ -1,5 +1,7 @@
 
-export type Method = 'exact' | 'approximate' | 'iterative';
+// Knapsack: exact / iterative.
+// Set Cover: exact / approximate / own (own algorithm).
+export type Method = 'exact' | 'approximate' | 'iterative' | 'own';
 
 export type Hero = {
     id: string;
@@ -52,6 +54,7 @@ export type ExecutionStep = {
     type?: EventType;
     totalCost?: number;
     totalPower?: number;
+    coveredSkills?: string[];
     operations?: number;
     candidateId?: string | null;
 };

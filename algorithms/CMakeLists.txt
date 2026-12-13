@@ -35,6 +35,7 @@ endif()
 
 # Algorithm modules
 add_subdirectory(knapsack)
+add_subdirectory(set-cover)
 
 # Shared simulator engine
 add_executable(avengers_engine
@@ -47,7 +48,7 @@ target_include_directories(avengers_engine
 )
 
 target_link_libraries(avengers_engine
-    PRIVATE knapsack
+    PRIVATE knapsack set_cover
 )
 
 
@@ -128,6 +129,27 @@ if(AVP_ACADEMIC)
 
     target_link_libraries(knapsack_benchmark
         PRIVATE knapsack_generator
+    )
+
+    add_executable(set_cover_test
+        academic/tests/set_cover_test.cpp
+    )
+
+    target_link_libraries(set_cover_test
+        PRIVATE set_cover
+    )
+
+    add_test(
+        NAME SetCoverTest
+        COMMAND set_cover_test
+    )
+
+    add_executable(set_cover_benchmark
+        academic/benchmark/set_cover_benchmark.cpp
+    )
+
+    target_link_libraries(set_cover_benchmark
+        PRIVATE set_cover
     )
 
 endif()

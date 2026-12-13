@@ -7,11 +7,14 @@
 #include <nlohmann/json.hpp>
 
 #include "../knapsack/knapsack.hpp"
+#include "../set-cover/set_cover.hpp"
 #include "../common/timer.hpp"
 
 using json = nlohmann::json;
 using namespace avp::knapsack;
 using namespace avp::common;
+
+namespace sc = avp::set_cover;
 
 json solveKnapsack(
     const json& input,
@@ -149,6 +152,137 @@ json solveKnapsack(
     };
 }
 
+json solveSetCover(
+    const json& input,
+    const std::string& method
+) {
+    if (method != "exact" &&
+        method != "approximate" &&
+        method != "own") {
+        throw std::invalid_argument("Invalid method");
+    }
+
+    const auto& heroes = input.at("heroes");
+
+    if (!heroes.is_array()) {
+        throw std::invalid_argument("Heroes must be an array");
+    }
+
+    sc::Instance instance;
+
+    instance.required =
+        input.at("required").get<std::vector<std::string>>();
+
+    json response = {
+        {"problem", "set-cover"},
+        {"method", method},
+        {"status", "limit"},
+        {"executionTimeMs", nullptr},
+        {"objectiveValue", nullptr},
+        {"solutionIds", json::array()},
+        {"steps", json::array()}
+    };
+
+    // Prevent excessive execution times in the simulator.
+    if (heroes.size() > 100 ||
+        instance.required.size() > 30 ||
+        (method == "exact" && heroes.size() > 20)) {
+        return response;
+    }
+
+    std::unordered_set<std::string> usedIds;
+
+    for (const auto& item : heroes) {
+        sc::Hero hero;
+
+        hero.id = item.at("id").get<std::string>();
+        hero.name = item.at("name").get<std::string>();
+        hero.skills =
+            item.at("skills").get<std::vector<std::string>>();
+
+        if (hero.id.empty() ||
+            !usedIds.insert(hero.id).second) {
+            throw std::invalid_argument(
+                "Invalid or duplicate hero ID"
+            );
+        }
+
+        instance.heroes.push_back(hero);
+    }
+
+    // Measure execution without animation recording.
+    Timer timer;
+
+    const sc::Solution solution =
+        method == "exact" ? sc::solveExact(instance)
+        : method == "own" ? sc::solveRarestFirst(instance)
+        : sc::solveApproximate(instance);
+
+    const double elapsedMs = timer.elapsedMs();
+
+    // Execute again to record animation events.
+    sc::Trace trace;
+
+    const sc::Solution tracedSolution =
+        method == "exact" ? sc::solveExactTraced(instance, trace)
+        : method == "own" ? sc::solveRarestFirstTraced(instance, trace)
+        : sc::solveApproximateTraced(instance, trace);
+
+    // Verify that recording did not change the result.
+    if (solution.selectedIndices != tracedSolution.selectedIndices ||
+        solution.operations != tracedSolution.operations ||
+        solution.feasible != tracedSolution.feasible)
+    {
+        throw std::runtime_error("Trace result mismatch");
+    }
+
+    auto toIds = [&](const std::vector<std::size_t>& indices) {
+        json ids = json::array();
+
+        for (std::size_t index : indices) {
+            ids.push_back(instance.heroes.at(index).id);
+        }
+
+        return ids;
+    };
+
+    for (const sc::TraceEvent& event : trace)
+    {
+        json candidateId = nullptr;
+
+        if (event.candidateIndex >= 0)
+        {
+            candidateId = instance.heroes.at(
+                static_cast<std::size_t>(
+                    event.candidateIndex
+                )
+            ).id;
+        }
+
+        response["steps"].push_back({
+            {"type", event.type},
+            {"message", event.message},
+            {"ids", toIds(event.selectedIndices)},
+            {"coveredSkills", event.coveredSkills},
+            {"operations", event.operations},
+            {"candidateId", candidateId}
+        });
+    }
+
+    response["status"] =
+        solution.feasible ? "success" : "infeasible";
+
+    response["executionTimeMs"] = elapsedMs;
+    response["solutionIds"] = toIds(solution.selectedIndices);
+
+    if (solution.feasible) {
+        response["objectiveValue"] =
+            solution.selectedIndices.size();
+    }
+
+    return response;
+}
+
 int main() {
     try {
         json request;
@@ -164,6 +298,11 @@ int main() {
 
         if (problem == "knapsack") {
             response = solveKnapsack(
+                request.at("input"),
+                method
+            );
+        } else if (problem == "set-cover") {
+            response = solveSetCover(
                 request.at("input"),
                 method
             );
