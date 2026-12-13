@@ -90,6 +90,28 @@ Archivo: `algorithms/knapsack/iterative.cpp`
 
 Ambos algoritmos obtienen soluciones óptimas y respetan las restricciones del problema Knapsack 0/1.
 
+## Algoritmos de Set Cover
+
+### Fuerza bruta recursiva
+
+Búsqueda exhaustiva por inclusión y exclusión de héroes; obtiene el equipo mínimo.
+
+Archivo: `algorithms/set-cover/exact.cpp`
+
+### Greedy Set Cover
+
+Algoritmo aproximado clásico: recluta en cada ronda al héroe que cubre más habilidades pendientes.
+
+Archivo: `algorithms/set-cover/approximate.cpp`
+
+### Algoritmo propio: habilidad más escasa primero
+
+Resuelve primero la habilidad que menos héroes tienen y al final retira a los héroes que sobran.
+
+Archivo: `algorithms/set-cover/rarest_first.cpp`
+
+Detalles y referencias en `algorithms/set-cover/README.md`.
+
 ## Experimentación académica
 
 La carpeta `algorithms/academic` contiene las pruebas, los benchmarks y los resultados experimentales.
