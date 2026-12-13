@@ -1,19 +1,344 @@
-import {useState,useEffect} from 'react';
-import {cities} from './data';
+import { useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsRight, Pause, Play, RotateCcw, X } from 'lucide-react';
+import type { City, ExecutionStep, Inputs, Result } from '../contracts';
+import { cities } from './data';
 import './tsp.css';
-const route=[0,1,2,3,4,5,6,0];
-const edges=[[0,1],[1,2],[2,3],[3,4],[0,6],[3,5]];
-const walk=[0,1,2,3,4,3,5,3,2,1,0,6,0];
-const distance=1356.5207847586544;
-export function Tsp(){
- const [points,setPoints]=useState(cities),[base,setBase]=useState('ny'),[method,setMethod]=useState('both'),[step,setStep]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
- const original=base==='ny'&&JSON.stringify(points)===JSON.stringify(cities);
- const approx=method!=='exact', exact=method!=='approx';
- const max=approx?15:7;
- const reset=()=>{setPlaying(false);setStep(0)};
- useEffect(()=>{if(!playing)return;const timer=window.setTimeout(()=>{if(step>=max){setPlaying(false);return}setStep(step+1);if(step+1===max)setPlaying(false)},650/speed);return()=>window.clearTimeout(timer)},[playing,step,max,speed]);
- const legs=approx?Math.max(0,step-8):step;
- const active=route[Math.min(legs,7)];
- const line=(a:number,b:number,color:string,key:string,dash?:string)=> <line key={key} x1={cities[a].x} y1={cities[a].y} x2={cities[b].x} y2={cities[b].y} stroke={color} strokeWidth="2.5" strokeDasharray={dash}/>;
- return <div className="tsp"><small>OPERACIÓN 02 / TSP MÉTRICO</small><h1 className="module-title">Global Rescue Protocol</h1><p>Visita todos los destinos y regresa a la base con la menor distancia.</p><div className="tsp-layout"><section className="panel tsp-config"><small>PLAN DE VUELO</small><h2>{points.length} ciudades</h2><label>Base<select value={base} onChange={e=>{reset();setBase(e.target.value)}}>{points.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Método<select value={method} onChange={e=>{reset();setMethod(e.target.value)}}><option value="both">Comparación</option><option value="exact">Exacto</option><option value="approx">MST + preorden</option></select></label><p>Haz clic en el mapa para agregar destinos. Elimina destinos desde la lista.</p><div className="tsp-list">{points.map(p=><div key={p.id}>{p.name}<button aria-label={'Eliminar '+p.name} disabled={p.id===base||points.length<=2} onClick={()=>{reset();setPoints(old=>old.filter(x=>x.id!==p.id))}}>×</button></div>)}</div><button onClick={()=>{reset();setPoints(cities);setBase('ny')}}>Restaurar mapa</button></section><section className="panel tsp-board"><div className="tsp-heading"><small>RED GLOBAL / TABLERO TÁCTICO</small><span>DEMO · UNIDADES EUCLIDIANAS</span></div><svg viewBox="0 0 800 400" aria-label="Mapa táctico esquemático" onClick={e=>{const m=e.currentTarget.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());if(p.x<15||p.x>785||p.y<15||p.y>385)return;reset();setPoints(old=>[...old,{id:crypto.randomUUID(),name:'Destino '+(old.length+1),x:p.x,y:p.y}])}}><defs><pattern id="tspgrid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#203b50"/></pattern></defs><rect width="800" height="400" fill="#0a1523"/><rect width="800" height="400" fill="url(#tspgrid)"/><g fill="#123044" stroke="#28546a" strokeWidth="1"><path d="M48 60L110 35 190 45 250 90 208 132 185 180 135 155 95 105Z"/><path d="M200 210L260 205 290 255 260 335 230 365 205 300Z"/><path d="M305 65L370 45 410 85 470 55 580 45 715 85 735 140 650 165 590 145 545 215 495 175 435 140 380 125 330 110Z"/><path d="M350 145L420 135 460 200 410 285 375 245Z"/><path d="M600 285L680 265 730 310 690 350 610 340Z"/></g>{original&&approx&&step>0&&step<=8&&edges.slice(0,Math.min(step,6)).map(([a,b],i)=>line(a,b,'#f59e0b','mst'+i,'5 4'))}{original&&approx&&step===7&&walk.slice(1).map((b,i)=>line(walk[i],b,'#a78bfa','walk'+i,'2 5'))}{original&&approx&&step>=8&&route.slice(1).map((b,i)=>line(route[i],b,'#f59e0b','ap'+i,'8 5'))}{original&&exact&&legs>0&&route.slice(1,legs+1).map((b,i)=>line(route[i],b,'#00c8ff','ex'+i))}{points.map(p=><g key={p.id} onClick={e=>e.stopPropagation()}><circle cx={p.x} cy={p.y} r="11" fill="#0a1523" stroke={p.id===base?'#00c8ff':'#f59e0b'}/><circle cx={p.x} cy={p.y} r="4" fill={p.id===base?'#00c8ff':'#f59e0b'}/><text x={p.x+14} y={p.y-10} fill="#edf5ff" fontSize="12">{p.name}</text></g>)}{original&&legs>0&&<g transform={`translate(${cities[active].x} ${cities[active].y})`} pointerEvents="none"><path d="M0 -16L5 -5 17 7 17 11 5 7 3 15 -3 15 -5 7 -17 11 -17 7 -5 -5Z" fill="#fff" stroke="#00c8ff"/><text x="12" y="20" fill="white" fontSize="10">QUINJET</text></g>}</svg><div className="tsp-controls"><button disabled={!original} onClick={()=>{setStep(0);setPlaying(true)}}>Ejecutar demo</button><button disabled={!original||step===max} onClick={()=>setPlaying(!playing)}>{playing?'Pausar':'Continuar'}</button><button disabled={!step} onClick={()=>{setPlaying(false);setStep(s=>s-1)}}>Anterior</button><button disabled={!original||step===max} onClick={()=>{setPlaying(false);setStep(s=>s+1)}}>Siguiente</button><button onClick={reset}>Reiniciar</button><label>Velocidad<select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></label><small>PASO {step}/{max}</small></div><progress max={max} value={step}/>{!original&&<p>Restaura la instancia original para reproducir la demostración. La entrada editable queda preparada para C++.</p>}</section><section className="panel tsp-results"><small>RESULTADOS / DEMO</small><h3>{step===0?'Esperando ejecución':approx&&step<=6?'Construcción MST':approx&&step===7?'Recorrido DFS':approx&&step===8?'Atajos / circuito':'Recorrido del Quinjet'}</h3>{approx&&<p>Aristas MST: {Math.min(step,6)} / 6</p>}{step===max?<>{exact&&<div><small>EXACTO</small><h2>{distance.toFixed(2)} u</h2></div>}{approx&&<div><small>APROXIMADO</small><h2>{distance.toFixed(2)} u</h2></div>}{method==='both'&&<p>Diferencia: 0%</p>}<p>{route.map(i=>cities[i].name).join(' → ')}</p></>:<p>La distancia final aparecerá al terminar.</p>}<small>TIEMPO: NO MEDIDO</small><p>Ruta cerrada · datos de prueba validados. No son kilómetros reales.</p></section></div></div>
+
+const maxCities = 10;
+const methodNames = { exact: 'Recursivo', iterative: 'Iterativo' };
+type TspMethod = keyof typeof methodNames;
+type TspResult = Result<'tsp'> & {
+    method: TspMethod;
+    objectiveValue: number;
+    executionTimeMs: number;
+};
+
+async function solve(input: Inputs['tsp'], method: TspMethod, signal: AbortSignal): Promise<TspResult> {
+    const response = await fetch('http://127.0.0.1:3001/api/solve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problem: 'tsp', method, input }),
+        signal
+    });
+
+    if (!response.ok) {
+        throw new Error('El servidor devolvió un error (' + response.status + ').');
+    }
+
+    const result: Result<'tsp'> = await response.json();
+    if (result.status === 'limit') {
+        throw new Error('El límite es de ' + maxCities + ' ciudades.');
+    }
+    if (result.status !== 'success' || result.method !== method || !result.steps.length ||
+        result.objectiveValue === null || result.executionTimeMs === null) {
+        throw new Error('El motor no pudo calcular la ruta.');
+    }
+    return {
+        ...result,
+        method,
+        objectiveValue: result.objectiveValue,
+        executionTimeMs: result.executionTimeMs
+    };
+}
+
+function mapPosition(event: MouseEvent<SVGSVGElement>) {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return;
+
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    if (point.x >= 15 && point.x <= 785 && point.y >= 15 && point.y <= 385) {
+        return point;
+    }
+}
+
+function distanceLabel(step: ExecutionStep) {
+    if (step.type === 'start') return 'Base de salida';
+    if (step.type === 'visit') return 'Distancia recorrida';
+    if (step.type === 'finish') return 'Distancia mínima';
+    return 'Distancia de la ruta';
+}
+
+export function Tsp() {
+    const [points, setPoints] = useState<City[]>(cities);
+    const [base, setBase] = useState(cities[0].id);
+    const [method, setMethod] = useState<TspMethod | 'compare'>('compare');
+    const [results, setResults] = useState<TspResult[]>([]);
+    const [step, setStep] = useState(0);
+    const [playing, setPlaying] = useState(false);
+    const [speed, setSpeed] = useState(1);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const pending = useRef<AbortController | null>(null);
+
+    const last = Math.max(0, ...results.map(result => result.steps.length - 1));
+    const complete = results.length > 0 && step === last;
+    const byId = new Map(points.map(city => [city.id, city]));
+    const frames = results.map(result => {
+        const event = result.steps[Math.min(step, result.steps.length - 1)];
+        const route = event.ids.map(id => byId.get(id)!);
+        return { result, event, route };
+    });
+
+    useEffect(() => () => pending.current?.abort(), []);
+
+    useEffect(() => {
+        if (!playing) return;
+        const timer = window.setTimeout(() => {
+            setStep(step + 1);
+            if (step + 1 >= last) setPlaying(false);
+        }, 750 / speed);
+        return () => window.clearTimeout(timer);
+    }, [playing, step, last, speed]);
+
+    function seek(index: number) {
+        setPlaying(false);
+        setStep(index);
+    }
+
+    function clear() {
+        pending.current?.abort();
+        pending.current = null;
+        seek(0);
+        setResults([]);
+        setLoading(false);
+        setError('');
+    }
+
+    function addCity(event: MouseEvent<SVGSVGElement>) {
+        if (points.length >= maxCities) return;
+        const point = mapPosition(event);
+        if (!point) return;
+
+        let number = 1;
+        while (points.some(city => city.name === 'Destino ' + number)) number++;
+        clear();
+        setPoints([...points, {
+            id: crypto.randomUUID(),
+            name: 'Destino ' + number,
+            x: point.x,
+            y: point.y
+        }]);
+    }
+
+    async function run() {
+        clear();
+        const controller = new AbortController();
+        pending.current = controller;
+        setLoading(true);
+
+        const input = { cities: points, startId: base };
+        const methods: TspMethod[] = method === 'compare' ? ['exact', 'iterative'] : [method];
+        try {
+            // Use one snapshot and measure each method separately.
+            const responses: TspResult[] = [];
+            for (const selected of methods) {
+                responses.push(await solve(input, selected, controller.signal));
+            }
+            if (controller.signal.aborted) return;
+            setResults(responses);
+            setPlaying(true);
+        } catch (err) {
+            if (controller.signal.aborted) return;
+            if (err instanceof TypeError) {
+                setError('No se pudo conectar con el motor. Verifica que el servidor esté activo.');
+            } else {
+                setError(err instanceof Error ? err.message : 'No se pudo calcular la ruta.');
+            }
+        } finally {
+            if (pending.current === controller) {
+                pending.current = null;
+                setLoading(false);
+            }
+        }
+    }
+
+    return (
+        <div className="tsp">
+            <small>OPERACIÓN 02 / TSP MÉTRICO</small>
+            <h1 className="module-title">Global Rescue Protocol</h1>
+            <p>Visita cada ciudad una vez y regresa a la base con la menor distancia posible.</p>
+
+            <div className="tsp-layout">
+                <section className="panel tsp-config">
+                    <small>PLAN DE VUELO</small>
+                    <h2>{points.length} {points.length === 1 ? 'ciudad' : 'ciudades'}</h2>
+                    <label>
+                        Base
+                        <select value={base} onChange={e => {
+                            clear();
+                            setBase(e.target.value);
+                        }}>
+                            {points.map(city => (
+                                <option key={city.id} value={city.id}>{city.name}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label>
+                        Método
+                        <select value={method} onChange={e => {
+                            clear();
+                            setMethod(e.target.value as typeof method);
+                        }}>
+                            <option value="compare">Comparación</option>
+                            <option value="exact">Recursivo</option>
+                            <option value="iterative">Iterativo</option>
+                        </select>
+                    </label>
+                    <p>
+                        {points.length === maxCities
+                            ? 'Límite de 10 ciudades. Elimina un destino para agregar otro.'
+                            : 'Haz clic en el mapa para agregar destinos. Máximo 10 ciudades.'}
+                    </p>
+                    <div className="tsp-list">
+                        {points.map(city => (
+                            <div key={city.id} className={city.id === base ? 'tsp-base' : ''}>
+                                {city.name}
+                                <button aria-label={'Eliminar ' + city.name}
+                                    disabled={city.id === base}
+                                    onClick={() => {
+                                        clear();
+                                        setPoints(points.filter(p => p.id !== city.id));
+                                    }}>
+                                    <X size={13}/>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                    <button className="tsp-restore" onClick={() => {
+                        clear();
+                        setPoints(cities);
+                        setBase(cities[0].id);
+                    }}>
+                        <RotateCcw size={13}/> Restaurar mapa
+                    </button>
+                </section>
+
+                <section className="panel tsp-board">
+                    <div className="tsp-heading">
+                        <small>RED GLOBAL / MAPA TÁCTICO</small>
+                        <div className="tsp-legend">
+                            {method !== 'iterative' && <span className="tsp-exact">Recursivo</span>}
+                            {method !== 'exact' && <span className="tsp-iterative">Iterativo</span>}
+                        </div>
+                    </div>
+                    <svg className="tsp-map" viewBox="0 0 800 400"
+                        aria-label="Mapa táctico de ciudades" onClick={addCity}>
+                        <defs>
+                            <pattern id="tspgrid" width="25" height="25" patternUnits="userSpaceOnUse">
+                                <path d="M25 0H0V25" fill="none" stroke="#203b50"/>
+                            </pattern>
+                        </defs>
+                        <rect width="800" height="400" fill="url(#tspgrid)"/>
+                        <g fill="#123044" stroke="#28546a" strokeWidth="1">
+                            <path d="M48 60L110 35 190 45 250 90 208 132 185 180 135 155 95 105Z"/>
+                            <path d="M200 210L260 205 290 255 260 335 230 365 205 300Z"/>
+                            <path d="M305 65L370 45 410 85 470 55 580 45 715 85 735 140 650 165 590 145 545 215 495 175 435 140 380 125 330 110Z"/>
+                            <path d="M350 145L420 135 460 200 410 285 375 245Z"/>
+                            <path d="M600 285L680 265 730 310 690 350 610 340Z"/>
+                        </g>
+                        {frames.map(({ result, route }) => (
+                            <polyline key={result.method} className={'tsp-' + result.method}
+                                points={route.map(city => city.x + ',' + city.y).join(' ')}
+                                fill="none" stroke="currentColor" strokeWidth="3"
+                                strokeDasharray={result.method === 'iterative' ? '9 6' : undefined}
+                                strokeLinejoin="round" pointerEvents="none"/>
+                        ))}
+                        {points.map(city => (
+                            <g key={city.id} onClick={event => event.stopPropagation()}>
+                                <circle cx={city.x} cy={city.y} r="10" fill="#081421"
+                                    stroke={city.id === base ? '#00c8ff' : '#f59e0b'} strokeWidth="2"/>
+                                <circle cx={city.x} cy={city.y} r="3.5" fill="#edf5ff"/>
+                                <text x={city.x + (city.x > 665 ? -15 : 15)}
+                                    textAnchor={city.x > 665 ? 'end' : 'start'}
+                                    y={city.y + (city.y < 32 ? 22 : -12)}>
+                                    {city.name}
+                                </text>
+                            </g>
+                        ))}
+                        {frames.map(({ result, event, route }) => {
+                            if (event.type !== 'visit' && event.type !== 'finish') return null;
+                            const city = route[route.length - 1];
+                            return (
+                                <g key={result.method} className={'tsp-' + result.method}
+                                    transform={'translate(' + city.x + ' ' + city.y + ')'}
+                                    pointerEvents="none">
+                                    <path d="M0 -16L5 -5 17 7 17 11 5 7 3 15 -3 15 -5 7 -17 11 -17 7 -5 -5Z"
+                                        fill="currentColor" stroke="#081421" strokeWidth="1.5"/>
+                                </g>
+                            );
+                        })}
+                    </svg>
+                    <div className="tsp-controls">
+                        <button disabled={loading} onClick={run}>
+                            <Play size={14} fill="currentColor"/>
+                            {loading ? 'Calculando…' : 'Ejecutar'}
+                        </button>
+                        <button disabled={!results.length || complete} onClick={() => setPlaying(!playing)}>
+                            {playing ? <Pause size={14}/> : <Play size={14}/>}
+                            {playing ? 'Pausar' : 'Continuar'}
+                        </button>
+                        <button aria-label="Anterior" title="Anterior" disabled={step === 0}
+                            onClick={() => seek(step - 1)}><ChevronLeft size={15}/></button>
+                        <button aria-label="Siguiente" title="Siguiente" disabled={step >= last}
+                            onClick={() => seek(step + 1)}><ChevronRight size={15}/></button>
+                        <button aria-label="Reiniciar" title="Reiniciar" disabled={!results.length}
+                            onClick={() => seek(0)}><RotateCcw size={14}/></button>
+                        <button disabled={step >= last} onClick={() => seek(last)}>
+                            Ir al resultado <ChevronsRight size={15}/>
+                        </button>
+                        <select aria-label="Velocidad" value={speed} onChange={e => setSpeed(+e.target.value)}>
+                            {[0.5, 1, 2, 4, 8].map(value => (
+                                <option key={value} value={value}>{value}×</option>
+                            ))}
+                        </select>
+                    </div>
+                    {error && <p role="alert">{error}</p>}
+                    {results.length > 0 && (
+                        <>
+                            <div className="tsp-progress">
+                                <input aria-label="Paso de la reproducción" type="range" min={0}
+                                    max={last} value={step} onChange={e => seek(+e.target.value)}/>
+                                <span>Paso {step + 1} / {last + 1}</span>
+                            </div>
+                            {frames.map(({ result, event, route }) => (
+                                <div className="tsp-trace" key={result.method}>
+                                    <strong className={'tsp-' + result.method}>
+                                        {methodNames[result.method]}
+                                    </strong>
+                                    <span>{event.message}</span>
+                                    <p>{route.map(city => city.name).join(' → ')}</p>
+                                </div>
+                            ))}
+                        </>
+                    )}
+                </section>
+
+                <section className="panel tsp-results">
+                    <small>RESULTADOS / C++</small>
+                    {!results.length && (
+                        <p>{loading ? 'Evaluando rutas…' : 'Esperando ejecución.'}</p>
+                    )}
+                    {frames.map(({ result, event }) => (
+                        <div className="tsp-result" key={result.method}>
+                            <h3 className={'tsp-' + result.method}>{methodNames[result.method]}</h3>
+                            <span>{distanceLabel(event)}</span>
+                            <h2>{event.totalDistance?.toFixed(2)} u</h2>
+                            <span>Rutas evaluadas</span>
+                            <strong>{event.operations?.toLocaleString('es-HN')}</strong>
+                            <span>Tiempo C++</span>
+                            <strong>{result.executionTimeMs.toFixed(6)} ms</strong>
+                        </div>
+                    ))}
+                    {complete && results.length === 2 && (
+                        <div className="tsp-difference">
+                            <span>Diferencia de distancia</span>
+                            <strong>{Math.abs(results[0].objectiveValue - results[1].objectiveValue).toFixed(2)} u</strong>
+                        </div>
+                    )}
+                    <p>Distancias en unidades euclidianas del mapa.</p>
+                </section>
+            </div>
+        </div>
+    );
 }
