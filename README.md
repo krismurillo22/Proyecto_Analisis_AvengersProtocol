@@ -90,6 +90,12 @@ Archivo: `algorithms/knapsack/iterative.cpp`
 
 Ambos algoritmos obtienen soluciones óptimas y respetan las restricciones del problema Knapsack 0/1.
 
+## Algoritmos de TSP
+
+Global Rescue Protocol compara la búsqueda recursiva por permutaciones y la enumeración iterativa en orden lexicográfico. Ambas calculan la vuelta mínima desde la base elegida para mapas de hasta 10 ciudades.
+
+El [módulo de TSP](algorithms/tsp/README.md) documenta el análisis de complejidad, las pruebas y el benchmark. Para comparar las mediciones, importar `algorithms/academic/results/tsp_comparison.csv` en Comparative Analysis.
+
 ## Algoritmos de Set Cover
 
 ### Fuerza bruta recursiva
@@ -192,8 +198,8 @@ AvengersProtocol/
 | Problema | Motor C++ | Integración web |
 |---|---|---|
 | Knapsack | Completado | Completado |
-| TSP | Pendiente | Demostración visual |
-| Set Cover | Pendiente | Demostración visual |
+| TSP | Integrado | Integrado |
+| Set Cover | Integrado | Integrado |
 
 ## Aviso
 
